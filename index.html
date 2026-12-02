@@ -9,7 +9,9 @@
 :root{
   --bg:#fff4e0;--card:#ffffff;--tx:#3b3550;--pri:#ff8fab;--ok:#8fe3a0;--bad:#ffc2b0;--blue:#bde0fe;--yel:#ffe8a3;--line:#f1d9b5;
   --app-max:820px;--base-fs:19px;--grid-cols:2;
-  box-sizing:border-box
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px)
 }
 /* Color Palettes */
 :root[data-palette="ocean"]{--bg:#eef7ff;--card:#ffffff;--tx:#1e3a5f;--pri:#3a86ff;--ok:#80ed99;--bad:#ffadad;--blue:#caf0f8;--yel:#fff3b0;--line:#bde0fe}
@@ -133,22 +135,18 @@ button:disabled{opacity:.48;cursor:default}
 
 /* Floating Control Bar & Drawer */
 .fab-bar{
-  position:-webkit-sticky;position:sticky;top:0;z-index:1000;
-  display:flex;gap:8px;align-items:center;justify-content:flex-end;
-  padding:8px 12px;padding-top:calc(8px + env(safe-area-inset-top,0px));
-  background:var(--bg);border-bottom:3px solid var(--line)
+  position:fixed;right:14px;bottom:14px;z-index:1000;
+  display:flex;gap:8px;align-items:center
 }
 .fab-btn{
-  min-height:44px;padding:6px 14px;border-radius:999px;
+  min-height:48px;padding:8px 14px;border-radius:999px;
   background:var(--pri);color:#fff;font-weight:700;font-size:.98rem;
-  box-shadow:0 3px 10px rgba(0,0,0,.18);border:3px solid #fff
+  box-shadow:0 4px 14px rgba(0,0,0,.22);border:3px solid #fff
 }
-@media (max-width:420px){.fab-btn{padding:6px 10px;font-size:.9rem}}
 .fab-btn.sec{background:var(--card);color:var(--tx);border-color:var(--line)}
 .cfg-panel{
-  position:absolute;right:12px;top:calc(100% + 6px);z-index:1001;
-  max-height:calc(100vh - 90px);overflow-y:auto;
-  width:min(350px,calc(100vw - 24px));
+  position:fixed;right:14px;bottom:72px;z-index:1001;
+  width:min(350px,calc(100vw - 28px));
   background:var(--card);border:3px solid var(--pri);border-radius:24px;
   padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.25);
   display:none
@@ -167,10 +165,13 @@ button:disabled{opacity:.48;cursor:default}
 </style>
 </head>
 <body>
-<!-- Thanh điều khiển dính trên cùng, luôn đi theo khi cuộn -->
+<div id="app"></div>
+
+<!-- Floating Quick Controls -->
 <div class="fab-bar">
   <button class="fab-btn sec" id="btn-snd" title="Bật/Tắt âm thanh">🔊 Âm thanh</button>
   <button class="fab-btn" id="btn-cfg">⚙️ Giao diện</button>
+</div>
 
 <div class="cfg-panel" id="cfg-panel">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
@@ -193,16 +194,6 @@ button:disabled{opacity:.48;cursor:default}
   </div>
 
   <div class="cfg-row">
-    <span class="cfg-lbl">📱 Kích thước thiết bị:</span>
-    <div class="cfg-grp" id="grp-dev">
-      <button data-v="auto">Tự động</button>
-      <button data-v="mobile">Điện thoại</button>
-      <button data-v="tablet">Máy tính bảng</button>
-      <button data-v="laptop">Laptop</button>
-    </div>
-  </div>
-
-  <div class="cfg-row">
     <span class="cfg-lbl">🔤 Cỡ chữ hiển thị:</span>
     <div class="cfg-grp" id="grp-fs">
       <button data-v="sm">Nhỏ</button>
@@ -212,20 +203,16 @@ button:disabled{opacity:.48;cursor:default}
   </div>
 
   <div class="cfg-row">
-    <span class="cfg-lbl">🗣️ Âm thanh & Giọng đọc tiếng Việt:</span>
+    <span class="cfg-lbl">🔔 Hiệu ứng âm thanh:</span>
     <div class="cfg-grp" id="grp-aud">
       <button id="tog-sfx">🔔 Hiệu ứng: Bật</button>
-      <button id="tog-tts">🗣️ Tự đọc đề: Tắt</button>
     </div>
   </div>
 </div>
-</div>
-
-<div id="app"></div>
 
 <script>
 /* ================= 1. HỆ THỐNG ÂM THANH & GIỌNG ĐỌC ================= */
-var CFG = {theme:'light', palette:'candy', fsize:'md', device:'auto', sfx:true, tts:false};
+var CFG = {theme:'light', palette:'candy', fsize:'md', sfx:true};
 try{Object.assign(CFG, JSON.parse(localStorage.getItem('toan1_cfg')||'{}'));}catch(e){}
 function saveCfg(){try{localStorage.setItem('toan1_cfg', JSON.stringify(CFG));}catch(e){}}
 
@@ -260,32 +247,10 @@ var SFX = {
   win: function(){ [523.25,659.25,783.99,1046.5].forEach(function(f,idx){ tone(f, 0.22, 'triangle', idx*0.11, 0.15); }); }
 };
 
-function cleanTextForSpeech(html){
-  var d = document.createElement('div');
-  d.innerHTML = (html||'').replace(/<[^>]+>/g,' ');
-  var txt = (d.textContent || '').replace(/[🎉🌟🐰📘✅🏰🏅💡🎮✏️🔁←→]/g,'');
-  txt = txt.replace(/\s+/g,' ').trim();
-  txt = txt.replace(/\+/g,' cộng ').replace(/\s-\s/g,' trừ ').replace(/=/g,' bằng ').replace(/>/g,' lớn hơn ').replace(/</g,' bé hơn ').replace(/\?/g,' mấy ');
-  return txt;
-}
-function speak(html, force){
-  if(!force && !CFG.tts) return;
-  if(!('speechSynthesis' in window)) return;
-  try{
-    window.speechSynthesis.cancel();
-    var txt = cleanTextForSpeech(html);
-    if(!txt) return;
-    var u = new SpeechSynthesisUtterance(txt);
-    u.lang = 'vi-VN';
-    u.rate = 0.95;
-    window.speechSynthesis.speak(u);
-  }catch(e){}
-}
-
 // Global click sound on buttons
 document.addEventListener('click', function(e){
   var b = e.target.closest('button');
-  if(b && !b.disabled && !b.classList.contains('spk')) SFX.tap();
+  if(b && !b.disabled) SFX.tap();
 });
 
 /* ================= 2. ÁP DỤNG TÙY BIẾN GIAO DIỆN ================= */
@@ -293,7 +258,7 @@ function applyCfg(){
   var r = document.documentElement;
   var w = window.innerWidth;
   var autoDev = w <= 560 ? 'mobile' : (w <= 960 ? 'tablet' : 'laptop');
-  r.setAttribute('data-device', CFG.device === 'auto' ? autoDev : CFG.device);
+  r.setAttribute('data-device', autoDev);
   r.setAttribute('data-theme', CFG.theme);
   if(CFG.palette === 'candy') r.removeAttribute('data-palette'); else r.setAttribute('data-palette', CFG.palette);
   r.setAttribute('data-fsize', CFG.fsize);
@@ -302,13 +267,10 @@ function applyCfg(){
   document.querySelectorAll('#grp-thm button').forEach(function(b){ b.classList.toggle('act', b.dataset.v === CFG.theme); });
   document.querySelectorAll('#grp-pal button').forEach(function(b){ b.classList.toggle('act', b.dataset.v === CFG.palette); });
   document.querySelectorAll('#grp-fs button').forEach(function(b){ b.classList.toggle('act', b.dataset.v === CFG.fsize); });
-  document.querySelectorAll('#grp-dev button').forEach(function(b){ b.classList.toggle('act', b.dataset.v === CFG.device); });
 
   document.getElementById('tog-sfx').textContent = '🔔 Hiệu ứng: ' + (CFG.sfx ? 'Bật' : 'Tắt');
   document.getElementById('tog-sfx').classList.toggle('act', CFG.sfx);
-  document.getElementById('tog-tts').textContent = '🗣️ Tự đọc đề: ' + (CFG.tts ? 'Bật' : 'Tắt');
-  document.getElementById('tog-tts').classList.toggle('act', CFG.tts);
-  document.getElementById('btn-snd').textContent = (CFG.sfx || CFG.tts) ? '🔊 Âm thanh' : '🔇 Tắt tiếng';
+  document.getElementById('btn-snd').textContent = CFG.sfx ? '🔊 Âm thanh' : '🔇 Tắt tiếng';
   saveCfg();
 }
 
@@ -319,22 +281,14 @@ document.getElementById('cfg-close').onclick = function(){
   document.getElementById('cfg-panel').classList.remove('open');
 };
 document.getElementById('btn-snd').onclick = function(){
-  var next = !(CFG.sfx || CFG.tts);
-  CFG.sfx = next;
-  if(!next && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+  CFG.sfx = !CFG.sfx;
   applyCfg();
 };
 window.addEventListener('resize', function(){ applyCfg(); });
 document.querySelectorAll('#grp-thm button').forEach(function(b){ b.onclick = function(){ CFG.theme = b.dataset.v; applyCfg(); }; });
 document.querySelectorAll('#grp-pal button').forEach(function(b){ b.onclick = function(){ CFG.palette = b.dataset.v; applyCfg(); }; });
 document.querySelectorAll('#grp-fs button').forEach(function(b){ b.onclick = function(){ CFG.fsize = b.dataset.v; applyCfg(); }; });
-document.querySelectorAll('#grp-dev button').forEach(function(b){ b.onclick = function(){ CFG.device = b.dataset.v; applyCfg(); }; });
 document.getElementById('tog-sfx').onclick = function(){ CFG.sfx = !CFG.sfx; applyCfg(); };
-document.getElementById('tog-tts').onclick = function(){
-  CFG.tts = !CFG.tts;
-  if(!CFG.tts && 'speechSynthesis' in window) window.speechSynthesis.cancel();
-  applyCfg();
-};
 applyCfg();
 
 /* ================= 3. TIỆN ÍCH CHUNG & LƯU TIẾN ĐỘ ================= */
@@ -363,8 +317,7 @@ function rab(t){
 function say(t, autoSpk){
   var e=document.getElementById('say-txt');
   if(e) e.innerHTML=t;
-  if(autoSpk) speak(t, false);
-}
+  }
 
 /* ================= 4. DỮ LIỆU & ENGINE 5 CHỦ ĐỀ ================= */
 var TOPICS = [];
@@ -687,7 +640,6 @@ function quiz(qs,fin,head,end,back){
     app.innerHTML='<div class="top"><button class="b2" id="bk">← Thoát</button><b>'+head+'</b><span>'+(i+1)+'/'+qs.length+'</span></div>'
       +'<div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><h2 id="q-txt">'+q.q+'</h2><button class="spk" onclick="speak(document.getElementById(\'q-txt\').innerHTML,true)" title="Đọc câu hỏi">🔊</button></div><div class="vis">'+(q.v||'')+'</div><div class="ops" id="ops"></div></div>'
       +rab('Bé thử nhé!')+'<div id="fb"></div>';
-    speak(q.q, false);
     document.getElementById('bk').onclick=back;
     var ops=document.getElementById('ops');
     function good(){
